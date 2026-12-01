@@ -5,8 +5,8 @@ Provides Matplotlib/Seaborn figure builders for both CLI report export and Strea
 - RFM Heatmap (R_score vs. F_score with average Monetary value)
 - Recency, Frequency, Monetary distributions
 - Session Conversion Rate vs. Cart Abandonment Rate by Segment
-- Report charts for Direction A (Hình 1–6, Vietnamese labels): monthly revenue & orders, RFM distributions,
-  11-segment share / spend / behavior, and brand revenue mix per segment
+- Report charts for Direction B (Hình 1–6, Vietnamese labels): monthly revenue & orders, RFM distributions,
+  5-tier share / spend / behavior, and brand revenue mix per tier
 """
 
 import matplotlib.pyplot as plt
@@ -144,31 +144,28 @@ def plot_conversion_vs_abandonment(summary_df: pd.DataFrame, label_col: str) -> 
 
 
 # ==============================================================================
-# Report charts — Direction A (11 RFM Segments), Hình 1–6 for the Vietnamese report
+# Report charts — Direction B (5 Customer Tiers), Hình 1–6 for the Vietnamese report
 # ==============================================================================
 
-# Fixed segment order for every report chart: highest -> lowest customer value
-SEGMENT_11_ORDER = [
-    "Champions", "Loyal Customers", "Potential Loyalist", "New Customers", "Promising",
-    "Need Attention", "About To Sleep", "At Risk", "Cannot Lose Them", "Hibernating", "Lost",
-]
-# Dark -> light palette following SEGMENT_11_ORDER
-SEGMENT_11_COLORS = dict(zip(SEGMENT_11_ORDER, sns.light_palette("#2E5E1E", n_colors=14, reverse=True)[:11]))
+# Fixed tier order for every report chart: highest -> lowest customer value
+TIER_ORDER = ["1. Top Tier", "2. High Tier", "3. Mid-High Tier", "4. Mid Tier", "5. Low Tier"]
+# Dark -> light palette following TIER_ORDER (one shared color scale for the report & slides)
+TIER_COLORS = dict(zip(TIER_ORDER, sns.light_palette("#2E5E1E", n_colors=7, reverse=True)[:5]))
 C_MAIN, C_ACCENT = "#2E5E1E", "#E0A526"  # Colors for two-metric comparison charts
 
 
-def _segment_view(summary_11: pd.DataFrame) -> pd.DataFrame:
-    """Index the 11-segment summary by segment name in SEGMENT_11_ORDER."""
-    return summary_11.set_index("segment_11").reindex(SEGMENT_11_ORDER)
+def _tier_view(summary_5: pd.DataFrame) -> pd.DataFrame:
+    """Index the 5-tier summary by tier name in TIER_ORDER."""
+    return summary_5.set_index("customer_tier").reindex(TIER_ORDER)
 
 
 def _grouped_barh(ax, df: pd.DataFrame, cols, labels, colors, fmt) -> None:
-    """Draw two horizontal bars side by side per segment, with data labels."""
+    """Draw two horizontal bars side by side per tier, with data labels."""
     y = np.arange(len(df))
     h = 0.4
     for i, (col, label, color) in enumerate(zip(cols, labels, colors)):
         bars = ax.barh(y + (i - 0.5) * h, df[col], height=h, color=color, label=label)
-        ax.bar_label(bars, labels=[fmt(v) for v in df[col]], padding=3, fontsize=8)
+        ax.bar_label(bars, labels=[fmt(v) for v in df[col]], padding=3, fontsize=9)
     ax.set_yticks(y)
     ax.set_yticklabels(df.index)
     ax.invert_yaxis()
@@ -246,85 +243,86 @@ def plot_rfm_distributions_report(rfm_df: pd.DataFrame) -> plt.Figure:
     return fig
 
 
-def plot_segment_share_11(summary_11: pd.DataFrame) -> plt.Figure:
-    """Hình 3: customer share (%) vs revenue share (%) for the 11 segments."""
-    seg = _segment_view(summary_11)
-    fig, ax = plt.subplots(figsize=(11, 7))
-    _grouped_barh(ax, seg, ["customer_share_pct", "revenue_share_pct"],
+def plot_tier_share(summary_5: pd.DataFrame) -> plt.Figure:
+    """Hình 3: customer share (%) vs revenue share (%) for the 5 tiers."""
+    tiers = _tier_view(summary_5)
+    fig, ax = plt.subplots(figsize=(10, 5.5))
+    _grouped_barh(ax, tiers, ["customer_share_pct", "revenue_share_pct"],
                   ["Tỷ trọng khách hàng (%)", "Tỷ trọng doanh thu (%)"],
                   [C_ACCENT, C_MAIN], lambda v: f"{v:.2f}%")
-    ax.set_xlabel(f"% trên tổng {int(summary_11['customer_count'].sum()):,} khách hàng / tổng doanh thu sạch")
-    ax.set_title("Hình 3. Quy mô khách hàng và đóng góp doanh thu của 11 phân khúc RFM", fontweight="bold", pad=30)
+    ax.set_xlabel(f"% trên tổng {int(summary_5['customer_count'].sum()):,} khách hàng / tổng doanh thu sạch")
+    ax.set_title("Hình 3. Quy mô khách hàng và đóng góp doanh thu của 5 nhóm khách hàng (Tier)",
+                 fontweight="bold", pad=30)
     return fig
 
 
-def plot_segment_spend_11(summary_11: pd.DataFrame) -> plt.Figure:
-    """Hình 4: average monetary per customer and average order value (AOV) for the 11 segments."""
-    seg = _segment_view(summary_11)
-    fig, axes = plt.subplots(1, 2, figsize=(15, 6.5), sharey=True)
-    colors = [SEGMENT_11_COLORS[s] for s in seg.index]
+def plot_tier_spend(summary_5: pd.DataFrame) -> plt.Figure:
+    """Hình 4: average monetary per customer and average order value (AOV) for the 5 tiers."""
+    tiers = _tier_view(summary_5)
+    fig, axes = plt.subplots(1, 2, figsize=(14, 5), sharey=True)
+    colors = [TIER_COLORS[t] for t in tiers.index]
 
     for ax, col, title in zip(axes, ["avg_monetary", "avg_aov"],
                               ["(a) Chi tiêu trung bình / khách ($)", "(b) Giá trị đơn hàng trung bình — AOV ($)"]):
-        bars = ax.barh(seg.index, seg[col], color=colors)
-        ax.bar_label(bars, labels=[f"${v:,.2f}" for v in seg[col]], padding=3, fontsize=9)
-        ax.set_xlim(0, seg[col].max() * 1.2)
+        bars = ax.barh(tiers.index, tiers[col], color=colors)
+        ax.bar_label(bars, labels=[f"${v:,.2f}" for v in tiers[col]], padding=3, fontsize=10)
+        ax.set_xlim(0, tiers[col].max() * 1.2)
         ax.set_title(title)
     axes[0].invert_yaxis()
 
-    fig.suptitle("Hình 4. Chênh lệch sức mua giữa 11 phân khúc RFM", fontweight="bold", y=1.01)
+    fig.suptitle("Hình 4. Chênh lệch sức mua giữa 5 nhóm khách hàng (Tier)", fontweight="bold", y=1.01)
     fig.tight_layout()
     return fig
 
 
-def plot_segment_behavior_11(summary_11: pd.DataFrame) -> plt.Figure:
-    """Hình 5: weighted session conversion rate vs true cart abandonment rate for the 11 segments."""
-    behavior = _segment_view(summary_11)[["weighted_conv_rate", "avg_cart_abandon"]] * 100
-    fig, ax = plt.subplots(figsize=(11, 7))
+def plot_tier_behavior(summary_5: pd.DataFrame) -> plt.Figure:
+    """Hình 5: weighted session conversion rate vs true cart abandonment rate for the 5 tiers."""
+    behavior = _tier_view(summary_5)[["weighted_conv_rate", "avg_cart_abandon"]] * 100
+    fig, ax = plt.subplots(figsize=(10, 5.5))
     _grouped_barh(ax, behavior, ["weighted_conv_rate", "avg_cart_abandon"],
                   ["Tỷ lệ chuyển đổi phiên (%)", "Tỷ lệ bỏ giỏ hàng thực (%)"],
                   [C_MAIN, C_ACCENT], lambda v: f"{v:.1f}%")
     ax.set_xlabel("%")
-    ax.set_title("Hình 5. Tỷ lệ chuyển đổi phiên và tỷ lệ bỏ giỏ hàng theo 11 phân khúc RFM", fontweight="bold", pad=30)
+    ax.set_title("Hình 5. Tỷ lệ chuyển đổi phiên và tỷ lệ bỏ giỏ hàng theo 5 nhóm khách hàng (Tier)",
+                 fontweight="bold", pad=30)
     return fig
 
 
-def plot_brand_mix_by_segment(purchases: pd.DataFrame, rfm_11: pd.DataFrame) -> plt.Figure:
+def plot_brand_mix_by_tier(purchases: pd.DataFrame, rfm_5: pd.DataFrame) -> plt.Figure:
     """
-    Hình 6: share (%) of each segment's revenue coming from the top-10 brands (each column sums to 100%).
-    The "Toàn shop" column is the shop-wide baseline to compare every segment against.
+    Hình 6: share (%) of each tier's revenue coming from the top-10 brands (each column sums to 100%).
+    The "Toàn shop" column is the shop-wide baseline to compare every tier against.
     """
     no_brand, other = "(Không rõ brand)", "(Brand khác)"
 
-    pur_seg = purchases[["user_id", "brand", "price"]].merge(
-        rfm_11[["user_id", "segment_11"]], on="user_id", how="inner"
+    pur_tier = purchases[["user_id", "brand", "price"]].merge(
+        rfm_5[["user_id", "customer_tier"]], on="user_id", how="inner"
     )
-    pur_seg["brand"] = pur_seg["brand"].fillna(no_brand)
+    pur_tier["brand"] = pur_tier["brand"].fillna(no_brand)
 
     # Top 10 brands by shop-wide revenue; all remaining named brands grouped as "Brand khác"
-    top10 = pur_seg.loc[pur_seg["brand"] != no_brand].groupby("brand")["price"].sum().nlargest(10).index.tolist()
-    pur_seg["brand_group"] = np.where(pur_seg["brand"].isin(top10 + [no_brand]), pur_seg["brand"], other)
+    top10 = pur_tier.loc[pur_tier["brand"] != no_brand].groupby("brand")["price"].sum().nlargest(10).index.tolist()
+    pur_tier["brand_group"] = np.where(pur_tier["brand"].isin(top10 + [no_brand]), pur_tier["brand"], other)
 
-    rev = pur_seg.pivot_table(index="brand_group", columns="segment_11", values="price", aggfunc="sum", fill_value=0)
+    rev = pur_tier.pivot_table(index="brand_group", columns="customer_tier", values="price", aggfunc="sum", fill_value=0)
     rev.insert(0, "Toàn shop", rev.sum(axis=1))
-    brand_share = (rev / rev.sum() * 100).reindex(index=top10 + [other, no_brand], columns=["Toàn shop"] + SEGMENT_11_ORDER)
+    brand_share = (rev / rev.sum() * 100).reindex(index=top10 + [other, no_brand], columns=["Toàn shop"] + TIER_ORDER)
 
-    n_cust = rfm_11["segment_11"].value_counts()
-    col_labels = [f"Toàn shop\n(n={len(rfm_11):,})"] + [f"{s}\n(n={n_cust.get(s, 0):,})" for s in SEGMENT_11_ORDER]
+    n_cust = rfm_5["customer_tier"].value_counts()
+    col_labels = [f"Toàn shop\n(n={len(rfm_5):,})"] + [f"{t}\n(n={n_cust.get(t, 0):,})" for t in TIER_ORDER]
 
     # Two blocks: top-10 brands (green scale) and the two grouped rows (grey scale) so large rows don't wash out colors
-    fig, (ax_top, ax_bot) = plt.subplots(2, 1, figsize=(16, 9), gridspec_kw={"height_ratios": [10, 2], "hspace": 0.04})
+    fig, (ax_top, ax_bot) = plt.subplots(2, 1, figsize=(12, 8.5), gridspec_kw={"height_ratios": [10, 2], "hspace": 0.04})
     sns.heatmap(brand_share.loc[top10], ax=ax_top, cmap="Greens", annot=True, fmt=".1f", cbar=False,
                 linewidths=0.5, linecolor="white", xticklabels=False)
     sns.heatmap(brand_share.loc[[other, no_brand]], ax=ax_bot, cmap="Greys", vmin=0, vmax=100, annot=True, fmt=".1f",
                 cbar=False, linewidths=0.5, linecolor="white", xticklabels=col_labels)
     for ax in (ax_top, ax_bot):
-        ax.axvline(1, color="black", lw=2)  # separates the "Toàn shop" baseline from the 11 segments
+        ax.axvline(1, color="black", lw=2)  # separates the "Toàn shop" baseline from the 5 tiers
         ax.set_xlabel("")
         ax.set_ylabel("")
         ax.tick_params(axis="y", rotation=0)
-    ax_bot.tick_params(axis="x", rotation=35)
-    plt.setp(ax_bot.get_xticklabels(), ha="right", rotation_mode="anchor")
-    ax_top.set_title("Hình 6. Cơ cấu doanh thu theo thương hiệu trong từng phân khúc RFM\n"
+    ax_bot.tick_params(axis="x", rotation=0)
+    ax_top.set_title("Hình 6. Cơ cấu doanh thu theo thương hiệu trong từng nhóm khách hàng (Tier)\n"
                      "(Ô = % doanh thu của cột đó; mỗi cột cộng lại = 100%)", fontweight="bold")
     return fig
