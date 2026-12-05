@@ -14,6 +14,7 @@ from config import (
     RFM_11_SUMMARY_CSV,
     RFM_5_PROFILES_CSV,
     RFM_5_SUMMARY_CSV,
+    RFM_CROSSWALK_CSV,
     RFM_SCORED_BASE_CSV,
     ensure_dirs,
 )
@@ -159,3 +160,46 @@ def run_5_tiers(
     ]
     print(summary_5[cols].to_string(index=False))
     return rfm_5, summary_5
+
+
+def build_tier_segment_crosswalk(
+    rfm_11: pd.DataFrame,
+    rfm_5: pd.DataFrame,
+    save_output: bool = True,
+) -> pd.DataFrame:
+    """
+    Build Bảng 1 (from report tab `Thẻ 7`):
+    Crosswalk mapping each of the 5 Customer Tiers to its constituent 11 RFM segments,
+    with customer count, customer share (%), and revenue share (%).
+    """
+    ensure_dirs()
+    merged = rfm_5[["user_id", "customer_tier", "monetary"]].merge(
+        rfm_11[["user_id", "segment_11"]], on="user_id", how="inner"
+    )
+    total_cust = max(len(merged), 1)
+    total_rev = max(merged["monetary"].sum(), 1e-9)
+
+    rows = []
+    for tier in sorted(merged["customer_tier"].unique()):
+        sub = merged[merged["customer_tier"] == tier]
+        seg_counts = sub["segment_11"].value_counts()
+        composition = ", ".join(f"{seg} ({cnt:,})" for seg, cnt in seg_counts.items())
+        cust_cnt = int(len(sub))
+        rev_sum = float(sub["monetary"].sum())
+        rows.append(
+            {
+                "customer_tier": tier,
+                "segments_composition": composition,
+                "customer_count": cust_cnt,
+                "customer_share_pct": round(cust_cnt / total_cust * 100, 2),
+                "revenue_share_pct": round(rev_sum / total_rev * 100, 2),
+            }
+        )
+
+    crosswalk = pd.DataFrame(rows)
+    if save_output:
+        crosswalk.to_csv(RFM_CROSSWALK_CSV, index=False)
+
+    print("\n=== [BẢNG 1] CROSSWALK: 5 TIERS vs. 11 RFM SEGMENTS ===")
+    print(crosswalk.to_string(index=False))
+    return crosswalk

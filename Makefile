@@ -1,18 +1,19 @@
 .PHONY: install setup-from-kernel setup-from-raw track-data run-charts streamlit
 
 PYTHON ?= python3
+FORCE_FLAG := $(if $(filter 1 true,$(FORCE)),--force,)
 
 # 1. Install project dependencies
 install:
 	$(PYTHON) -m pip install -r requirements.txt
 
-# 2A. Run setup_data.py from Kaggle kernel (juncuong/warnup) and split into small CSVs
+# 2A. Run setup_data.py from Kaggle kernel (juncuong/warnup) and split into small CSVs (pass FORCE=1 to overwrite)
 setup-from-kernel:
-	$(PYTHON) setup_data.py --from-kernel
+	$(PYTHON) setup_data.py --from-kernel $(FORCE_FLAG)
 
-# 2B. Run setup_data.py from local raw CSV files placed in data/raw/
+# 2B. Run setup_data.py from local raw CSV files placed in data/raw/ (pass FORCE=1 to overwrite)
 setup-from-raw:
-	$(PYTHON) setup_data.py --from-raw
+	$(PYTHON) setup_data.py --from-raw $(FORCE_FLAG)
 
 # 3. Track the generated pre-processed CSV files in Git (skips if already tracked unless FORCE=1 is set)
 track-data:
@@ -32,4 +33,4 @@ run-charts:
 
 # 5. Launch interactive Streamlit dashboard (displays all charts in web UI)
 streamlit:
-	streamlit run main.py
+	$(PYTHON) -m streamlit run main.py

@@ -14,8 +14,9 @@ AIO2027-Conquer-Warmup1/
 ├── config.py               # Central paths, Kaggle kernel ID (juncuong/warnup), dtypes, and constants
 ├── setup_data.py           # Part 1: Check pre-processed.csv -> Fetch exclusively from kernel juncuong/warnup -> Split into small CSVs
 ├── rfm_scoring.py          # Part 2a: R, F (Iterative Quantile Peeling), M scoring & conversion metrics
-├── rfm_segmentation.py     # Part 2b: Independent 11-Segment (Direction A) & 5-Tier (Direction B) models
-├── visualization.py        # Part 2c: Matplotlib/Seaborn charts (Share bars, RFM Heatmap, Distributions, Bubbles)
+├── rfm_segmentation.py     # Part 2b: Independent 11-Segment (Direction A), 5-Tier (Direction B), & Bảng 1 Crosswalk
+├── nonbuyer_intent.py      # Part 2c: Stage 4 — 5 User Intent Tiers for ~1.52M non-buyers + bot traffic analysis
+├── visualization.py        # Part 2d: Matplotlib/Seaborn report charts (Overview 1–4, Hình 1–8, Intent 1–3)
 ├── main.py                 # Part 2 Aggregator: Runs CLI pipeline with chart display OR Streamlit web dashboard
 ├── Makefile                # Shortcut commands for setup, git tracking, running charts, and Streamlit
 ├── requirements.txt        # Python dependencies
@@ -26,6 +27,8 @@ AIO2027-Conquer-Warmup1/
 │       ├── all_user_behavior_5m.csv
 │       ├── anomalies_price_le0.csv
 │       ├── monthly_cleaning_summary.csv
+│       ├── cleaning_funnel_summary.csv
+│       ├── purchase_duplicate_groups_log.csv
 │       └── purchases_by_month/
 │           ├── purchases_2019-10.csv
 │           ├── purchases_2019-11.csv
@@ -77,10 +80,11 @@ make setup-from-raw
 ```
 
 **CLI Flags for `setup_data.py`:**
-- `--from-kernel`: Fetch outputs directly from `https://www.kaggle.com/code/juncuong/warnup`.
-- `--from-raw`: Process local CSV files placed inside `data/raw/` (no Kaggle credentials needed).
-- `--force`: Force re-run pre-processing and re-generate all CSV files even if `pre-processed.csv` exists.
-- `--skip-audit`: Skip the Cell 1 missing-value and duplicate audit step.
+- `--from-kernel` *(Required, mutually exclusive with `--from-raw`)*: Fetch outputs from `https://www.kaggle.com/code/juncuong/warnup`.
+- `--from-raw` *(Required, mutually exclusive with `--from-kernel`)*: Process local raw CSV files in `data/raw/` (no Kaggle credentials needed).
+- `--force` *(Optional)*: Re-run pre-processing and overwrite existing `data/processed/*.csv` files (via Make: `make setup-from-raw FORCE=1` or `make setup-from-kernel FORCE=1`).
+
+*(Cleaning policy `PUR_DUP_CAP = None` is configured in `config.py` — duplicate purchases are preserved and logged to `purchase_duplicate_groups_log.csv`, alongside the 5-step funnel in `cleaning_funnel_summary.csv`.)*
 
 ---
 
@@ -120,25 +124,36 @@ make run-charts
 ```
 *(To run in headless mode and save the PNG charts to `outputs/` without opening GUI windows, run `python3 main.py`.)*
 
-**Charts generated & displayed from core logic (`visualization.py`):**
-1. `outputs/chart_11_segments_share.png` — **Direction A (11 Segments)**: Customer Share (%) vs. Revenue Share (%).
-2. `outputs/chart_11_segments_conversion.png` — **Direction A (11 Segments)**: Session Conversion Rate vs. Cart Abandonment Rate bubble chart.
-3. `outputs/chart_5_tiers_share.png` — **Direction B (5 Tiers)**: Customer Share (%) vs. Revenue Share (%).
-4. `outputs/chart_5_tiers_conversion.png` — **Direction B (5 Tiers)**: Session Conversion Rate vs. Cart Abandonment Rate bubble chart.
-5. `outputs/chart_rfm_heatmap.png` — **RFM Heatmap**: Average Monetary Value ($) across `R_score` × `F_score`.
-6. `outputs/chart_rfm_distributions.png` — **RFM Distributions**: Recency, Frequency (clipped at 10+), and `log(1 + Monetary)` histograms.
+**Doc-Organized Report Charts (`outputs/charts/`, exported at `dpi=300`):**
 
-**Report charts for Direction B — 5 Tiers (Vietnamese labels, dpi=300 — also shown in the Streamlit "Direction B" tab):**
-1. `outputs/chart1_monthly_revenue_orders.png` — **Hình 1**: Monthly revenue (bars) & number of orders (line).
-2. `outputs/chart2_rfm_distribution.png` — **Hình 2**: Recency, Frequency (10+ grouped), Monetary (clipped at P99) distributions.
-3. `outputs/chart3_tier_customer_vs_revenue_share.png` — **Hình 3**: Customer share vs. revenue share of the 5 tiers.
-4. `outputs/chart4_tier_avg_monetary_aov.png` — **Hình 4**: Average spend per customer & AOV of the 5 tiers.
-5. `outputs/chart5_tier_conversion_abandon.png` — **Hình 5**: Session conversion rate vs. cart abandonment rate of the 5 tiers.
-6. `outputs/chart6_brand_mix_by_tier.png` — **Hình 6**: Top-10 brand revenue mix per tier vs. the shop-wide baseline.
+```text
+outputs/charts/
+├── 01_data_cleaning_and_overview/           # Doc: Dữ liệu & thiết kế thí nghiệm + RFM Phần A
+│   ├── chart1_monthly_revenue_orders.png    # Monthly revenue (bars) & unique orders (line)
+│   ├── chart2_rfm_distribution.png          # Recency, Frequency (10+ grouped), Monetary (<= P99)
+│   ├── chart3_top10_brands_revenue.png      # Top 10 brands by overall shop revenue
+│   └── chart4_rfm_score_heatmap.png         # Diagnostic R_score x F_score avg monetary heatmap
+├── 02_rfm_direction_a_11_segments/          # Doc: Thẻ 7 — Hướng A (11 RFM Segments)
+│   ├── hinh1_seg11_customer_vs_revenue_share.png
+│   ├── hinh2_seg11_avg_monetary_aov.png
+│   ├── hinh3_seg11_conversion_abandon.png
+│   └── hinh4_seg11_brand_mix.png
+├── 03_rfm_direction_b_5_tiers/              # Doc: Thẻ 7 — Hướng B (Bảng 1 & 5 Customer Tiers)
+│   ├── hinh5_tier_customer_vs_revenue_share.png
+│   ├── hinh6_tier_avg_monetary_aov.png
+│   ├── hinh7_tier_conversion_abandon.png
+│   └── hinh8_tier_brand_mix.png
+└── 04_stage4_nonbuyer_5_intent_tiers/       # Doc: Thẻ 7 — Giai đoạn 4 (5 Non-Buyer Intent Tiers)
+    ├── intent1_nonbuyer_funnel_share.png
+    ├── intent2_nonbuyer_engagement_depth.png
+    └── intent3_nonbuyer_cart_share_and_bots.png
+```
+
+*(Summary tables exported to `outputs/`: `rfm_tier_segment_crosswalk.csv` [**Bảng 1**], `rfm_11_segments_summary.csv`, `rfm_5_tiers_summary.csv`, `nonbuyer_5_intent_summary.csv`, `nonbuyer_bot_summary.csv`.)*
 
 #### B. Run & Display Interactive Charts in Streamlit
 ```bash
-streamlit run main.py
+python3 -m streamlit run main.py
 # Or using Make:
 make streamlit
 ```
