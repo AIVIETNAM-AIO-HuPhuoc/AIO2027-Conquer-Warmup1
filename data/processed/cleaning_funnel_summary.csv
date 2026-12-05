@@ -1,0 +1,7 @@
+step,remaining_rows,removed_rows,removed_pct_of_raw,notes
+Dữ liệu gốc,20692840,0,0.0,5 tháng (10/2019 – 02/2020)
+"Bước 1: Loại dòng thiếu user_id, user_session, price",20688242,4598,0.02,0 dòng purchase bị loại
+Bước 2: Loại dòng price <= 0,20583955,104287,0.5,"price == 0: 104,156 | price < 0: 131 | purchase: 127"
+Bước 3: Loại view/cart/remove lặp hoàn toàn,19494106,1089849,5.27,"remove_from_cart lặp: 985,920 (24.8% số dòng remove_from_cart gốc)"
+"Bước 4: Cắt purchase trùng (không áp dụng, PUR_DUP_CAP=None)",19494106,0,0.0,"nhóm 1 dòng: 1,285,084 | nhóm 2 dòng: 898 | nhóm >=3 dòng: 0 | dòng dư: 898 (0.07%)"
+Bước 5: Gộp hành vi theo phiên & gắn cờ nghi vấn bot,19494106,0,0.0,"6,449 tài khoản nghi vấn bot (chỉ gắn cờ, không xóa dòng)"

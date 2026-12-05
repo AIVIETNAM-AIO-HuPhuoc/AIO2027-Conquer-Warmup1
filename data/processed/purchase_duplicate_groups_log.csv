@@ -1,0 +1,7 @@
+month,total_purchase_rows,groups_size_1,groups_size_2,groups_size_ge3,max_group_size,extra_duplicate_rows,extra_duplicate_pct,pur_dup_cap,dropped_rows
+2019-10,245604,244918,343,0,2,343,0.1397,None,0
+2019-11,322400,322106,147,0,2,147,0.0456,None,0
+2019-12,213158,212940,109,0,2,109,0.0511,None,0
+2020-01,263760,263380,190,0,2,190,0.072,None,0
+2020-02,241958,241740,109,0,2,109,0.045,None,0
+TOTAL,1286880,1285084,898,0,2,898,0.0698,None,0
