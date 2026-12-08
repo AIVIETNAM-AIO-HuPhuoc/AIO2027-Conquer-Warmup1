@@ -220,12 +220,14 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Raw Kaggle dataset (2.43 GB - do NOT commit raw monthly files) and generated outputs
+# Raw Kaggle dataset (2.43 GB) and redundant bulky intermediate profile dumps
 data/raw/
-outputs/
 *.parquet
+outputs/rfm_scored_base.csv
+outputs/rfm_11_segments_profiles.csv
+outputs/rfm_5_tiers_profiles.csv
 
-# Keep small pre-processed CSV files tracked in Git for Streamlit deployment
+# Keep small pre-processed CSVs and pre-generated lightweight outputs/charts tracked for Streamlit Cloud (1GB RAM limit)
 !data/processed/*.csv
 !data/processed/purchases_by_month/*.csv
 

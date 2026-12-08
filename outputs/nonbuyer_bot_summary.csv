@@ -1,0 +1,3 @@
+group,user_count,user_share_pct,total_views,view_share_pct,total_carts,cart_share_pct,total_removes,remove_share_pct,avg_views,avg_carts
+Khách chưa mua hợp lệ (Human),1520803,99.58,4873581,89.79,1627059,71.62,584949,58.65,3.2,1.07
+Tài khoản nghi vấn Bot / Scraper,6449,0.42,553895,10.21,644650,28.38,412337,41.35,85.89,99.96

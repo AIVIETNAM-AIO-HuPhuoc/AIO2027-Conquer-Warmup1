@@ -35,7 +35,11 @@ AIO2027-Conquer-Warmup1/
 │           ├── purchases_2019-12.csv
 │           ├── purchases_2020-01.csv
 │           └── purchases_2020-02.csv
-└── outputs/                # (Git-ignored) Local RFM scored profiles, summaries, and exported PNG charts
+└── outputs/                # (Git-tracked lightweight artifacts for 1GB RAM Streamlit Cloud: ~11 MB total)
+    ├── charts/             # 15 pre-generated 300-dpi PNGs (~3.5 MB)
+    ├── rfm_*_summary.csv   # Compact KPI, describe, 11-segment, 5-tier, & Bảng 1 crosswalk CSVs (<5 KB)
+    ├── nonbuyer_*_summary.csv
+    └── rfm_customer_profiles.csv  # Slim unified customer profile table (~7 MB) for Explorer tab
 ```
 
 ---
@@ -111,18 +115,27 @@ git push origin main
 
 ---
 
-### Step 3: Run `main.py` and Display Charts from Core Logic
+### Step 3: Generate / Regenerate Outputs & Display Charts (`main.py`)
 
-You can execute `main.py` either as a **CLI pipeline** (which computes RFM scores, 11 Segments, 5 Tiers, saves PNG charts to `outputs/`, and opens interactive Matplotlib chart windows) or as an **interactive Streamlit Dashboard**:
+To stay well within **Streamlit Community Cloud's 1 GB RAM limit**, heavy computations (reading 1.28M purchase rows, 1.63M non-buyer rows, and rendering 15 high-res Matplotlib figures) are run **once locally via CLI** and committed under `outputs/` (~11 MB total). Streamlit then serves the pre-generated PNG charts and compact summary CSVs using `< 150 MB RAM`.
 
-#### A. Run Core Logic & Display Charts via CLI
+#### A. Generate / Regenerate All Outputs via CLI
 ```bash
-# Run full RFM pipeline, export charts to outputs/, and pop up interactive chart windows
+# Regenerate all compact summary CSVs and 15 report charts (dpi=300) into outputs/
+python3 main.py --regenerate
+# Or via Make:
+make generate-outputs
+
+# Stage regenerated outputs & charts for Git:
+make track-outputs
+```
+
+#### B. Run Core Logic & Display Interactive Matplotlib Windows Locally
+```bash
 python3 main.py --show-plots
 # Or using Make:
 make run-charts
 ```
-*(To run in headless mode and save the PNG charts to `outputs/` without opening GUI windows, run `python3 main.py`.)*
 
 **Doc-Organized Report Charts (`outputs/charts/`, exported at `dpi=300`):**
 
@@ -160,12 +173,12 @@ make streamlit
 
 ---
 
-## ☁️ Deploying to Streamlit Community Cloud
+## ☁️ Deploying to Streamlit Community Cloud (1 GB RAM Safe)
 
-1. **Run Setup & Track Pre-processed Data**:
-   Ensure you have run `python3 setup_data.py --from-kernel` (or `make setup-from-kernel` in Step 1) and committed `data/processed/pre-processed.csv` (Step 2) to GitHub. Because `pre-processed.csv` is ~8 MB (110,518 unique buyers), Streamlit Cloud loads it in `< 2 seconds` well within its 1 GB RAM limit.
+1. **Generate & Commit Lightweight Pre-generated Outputs**:
+   Run `make generate-outputs` and `make track-outputs`, then push `outputs/` (~11 MB total: 15 PNG charts + compact summary CSVs + slim `rfm_customer_profiles.csv`) alongside your code. Because Streamlit loads pre-generated PNGs (`st.image`) and compact summaries directly without loading the 1.28M purchase rows or 1.63M non-buyer rows into pandas, peak memory stays **well under 1 GB RAM** and page loads take **< 1 second**.
 2. **Create the Streamlit App**:
    - Go to [share.streamlit.io](https://share.streamlit.io) and sign in with GitHub.
-   - Click **New app** → Select your repository `AIO2027-Conquer-Warmup1` and branch `main`.
+   - Click **New app** → Select your repository `AIO2027-Conquer-Warmup1` and your target branch.
    - Set **Main file path** to `main.py`.
    - Click **Deploy**.

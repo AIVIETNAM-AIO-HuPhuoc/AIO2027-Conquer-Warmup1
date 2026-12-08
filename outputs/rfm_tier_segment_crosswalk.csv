@@ -1,0 +1,6 @@
+customer_tier,segments_composition,customer_count,customer_share_pct,revenue_share_pct
+1. Top Tier,"Champions (3,848)",3848,3.48,16.89
+2. High Tier,"Loyal Customers (4,415), Cannot Lose Them (45)",4460,4.04,10.38
+3. Mid-High Tier,"Potential Loyalist (22,341), At Risk (943)",23284,21.07,27.1
+4. Mid Tier,"New Customers (14,887), Need Attention (11,648), Promising (9,072), Hibernating (100)",35707,32.31,16.9
+5. Low Tier,"About To Sleep (17,543), Hibernating (15,659), Lost (10,017)",43219,39.11,28.73
