@@ -1,4 +1,4 @@
-.PHONY: install setup-from-kernel setup-from-raw track-data run-charts streamlit
+.PHONY: install setup-from-kernel setup-from-raw track-data generate-outputs track-outputs run-charts streamlit
 
 PYTHON ?= python3
 FORCE_FLAG := $(if $(filter 1 true,$(FORCE)),--force,)
@@ -27,10 +27,27 @@ track-data:
 		git status; \
 	fi
 
-# 4. Run main.py core RFM logic, export summary CSVs/PNGs, and display interactive charts
+# 4. Generate / regenerate all outputs (compact summary CSVs + 15 report PNGs in outputs/charts/) for low-RAM Streamlit hosting
+generate-outputs:
+	$(PYTHON) main.py --regenerate
+
+# 5. Stage lightweight pre-generated outputs & charts in Git for Streamlit Community Cloud (1 GB RAM safe)
+track-outputs:
+	git add outputs/charts/ \
+		outputs/rfm_overview_kpis.csv \
+		outputs/rfm_describe_stats.csv \
+		outputs/rfm_11_segments_summary.csv \
+		outputs/rfm_5_tiers_summary.csv \
+		outputs/rfm_tier_segment_crosswalk.csv \
+		outputs/rfm_customer_profiles.csv \
+		outputs/nonbuyer_5_intent_summary.csv \
+		outputs/nonbuyer_bot_summary.csv
+	git status
+
+# 6. Run main.py core RFM logic, export summary CSVs/PNGs, and display interactive Matplotlib chart windows
 run-charts:
 	$(PYTHON) main.py --show-plots
 
-# 5. Launch interactive Streamlit dashboard (displays all charts in web UI)
+# 7. Launch interactive Streamlit dashboard (uses pre-generated outputs/ in low-RAM mode)
 streamlit:
 	$(PYTHON) -m streamlit run main.py
